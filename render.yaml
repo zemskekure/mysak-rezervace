@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: mysak-rezervace
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: ./dist
+    pullRequestPreviewsEnabled: false
+    headers:
+      - path: /index.html
+        name: Cache-Control
+        value: "no-store, no-cache, must-revalidate"
+      - path: /fonts/*
+        name: Cache-Control
+        value: "public, max-age=2592000"
+      - path: /img/*
+        name: Cache-Control
+        value: "public, max-age=2592000"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rezervace · Myšák</title>
+<link rel="icon" type="image/png" href="/img/symbol.png">
+<style>
+  @font-face {
+    font-family: "Gotham";
+    src: url("/fonts/Gotham-Book.otf") format("opentype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Gotham";
+    src: url("/fonts/Gotham-Ultra.otf") format("opentype");
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --gold: #A79961;
+    --gold-dark: #8a7d4d;
+    --brown: #442a11;
+    --brown-soft: #6b4a2c;
+    --bg: #fbfaf6;
+    --card: #ffffff;
+    --border: #ece6d3;
+    --muted: #9c8f76;
+    --error: #a8331c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Gotham", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--brown);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header.brand {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 22px 20px;
+    text-align: center;
+  }
+  header.brand img {
+    height: 56px;
+    width: auto;
+    display: inline-block;
+  }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+  h1 {
+    font-family: "Gotham", sans-serif;
+    font-weight: 800;
+    font-size: 28px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--brown);
+    margin: 0 0 6px;
+  }
+  .sub {
+    color: var(--brown-soft);
+    margin: 0 0 36px;
+    font-size: 14px;
+  }
+  .day {
+    margin-bottom: 32px;
+  }
+  .day h2 {
+    font-family: "Gotham", sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 14px;
+    color: var(--gold);
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .slot {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 16px 16px 14px;
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+    color: var(--brown);
+    transition: border-color .2s, background .2s, color .2s;
+  }
+  .slot:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: #fff;
+  }
+  .slot:active:not(:disabled) { transform: translateY(1px); }
+  .slot:disabled {
+    background: #f4efe3;
+    color: var(--muted);
+    cursor: not-allowed;
+    border-color: transparent;
+  }
+  .slot .time {
+    font-family: "Gotham", sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 0.01em;
+  }
+  .slot .free {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+    margin-top: 4px;
+  }
+  .slot:disabled .free { color: var(--muted); }
+
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(68,42,17,.45);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    z-index: 10;
+    backdrop-filter: blur(2px);
+  }
+  .modal {
+    background: var(--card);
+    border-radius: 2px;
+    padding: 32px 28px 24px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 24px 60px rgba(68,42,17,.18);
+    border-top: 3px solid var(--gold);
+  }
+  .modal h3 {
+    font-family: "Gotham", sans-serif;
+    font-weight: 800;
+    font-size: 26px;
+    margin: 0 0 4px;
+    color: var(--brown);
+  }
+  .modal .ctx {
+    color: var(--brown-soft);
+    margin: 0 0 24px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 6px;
+    color: var(--brown-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 800;
+  }
+  input, select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font: inherit;
+    background: #fff;
+    color: var(--brown);
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(167,153,97,.18);
+  }
+  .row { margin-bottom: 16px; }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
+  button.primary {
+    background: #fff;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    padding: 12px 24px;
+    border-radius: 2px;
+    font: inherit;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .25s, color .25s, border-color .25s;
+  }
+  button.primary:hover:not(:disabled) {
+    background: var(--gold);
+    color: #fff;
+  }
+  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  button.secondary {
+    background: transparent;
+    color: var(--brown-soft);
+    border: 1px solid var(--border);
+    padding: 12px 24px;
+    border-radius: 2px;
+    font: inherit;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button.secondary:hover { border-color: var(--brown-soft); color: var(--brown); }
+
+  .err {
+    color: var(--error);
+    font-size: 13px;
+    margin: 4px 0 12px;
+    min-height: 1.2em;
+  }
+
+  .ok-screen {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--gold);
+    border-radius: 2px;
+    padding: 40px 32px;
+    text-align: center;
+  }
+  .ok-screen .check {
+    display: inline-block;
+    width: 56px; height: 56px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    line-height: 52px;
+    color: var(--gold);
+    font-size: 28px;
+    margin-bottom: 16px;
+  }
+  .ok-screen h2 {
+    font-family: "Gotham", sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 0 0 20px;
+    font-size: 22px;
+    color: var(--brown);
+  }
+  .ok-screen dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 20px;
+    max-width: 300px;
+    margin: 16px auto 28px;
+    text-align: left;
+  }
+  .ok-screen dt {
+    color: var(--brown-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 12px;
+    align-self: center;
+  }
+  .ok-screen dd {
+    margin: 0;
+    font-weight: 800;
+    color: var(--brown);
+  }
+
+  .loading, .empty {
+    color: var(--brown-soft);
+    padding: 40px 0;
+    text-align: center;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+</style>
+</head>
+<body>
+<header class="brand">
+  <img src="/img/logo.png" alt="Myšák">
+</header>
+<main id="app">
+  <h1>Rezervace</h1>
+  <p class="sub">Vyberte čas a počet míst. Po potvrzení je rezervace zapsána.</p>
+  <div id="content" class="loading">Načítám…</div>
+</main>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycby0Cz4pJMyAg88aKTABkObKTQXM2BmuxqwdhN48mHNWmWFoQKYqjV-h4Byjz82SvR7w4A/exec';
+const SHEET_ID = '1uTv8ByjQTTuJ1J_Lto3co9DkIE-C9jZqaHxyio4RMRo';
+const SHEET_GID = '1872118314';
+// CSV export — narozdíl od gviz nemá problém s type-inference (gviz drop-uje
+// 9:00 v buňce sloupce typu 'date', CSV vrací co je vidět v UI).
+const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}&t=`;
+const SEATS_PER_SLOT = 10;
+const STRUCTURE_SEARCH_ROWS = 12; // hledat datum v prvních N řádcích
+
+const $ = (sel, root=document) => root.querySelector(sel);
+const el = (tag, attrs={}, ...children) => {
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'disabled') n.disabled = true;
+    else n.setAttribute(k, v);
+  }
+  for (const c of children) {
+    if (c == null) continue;
+    n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return n;
+};
+
+async function api(method, body) {
+  const opts = { method };
+  if (body) {
+    opts.body = JSON.stringify(body);
+    opts.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+  }
+  const t0 = performance.now();
+  const label = method + (body ? ' ' + JSON.stringify(body).slice(0, 60) : '');
+  console.log('%c→ ' + label, 'color:#8a7d4d');
+  try {
+    const r = await fetch(API_URL, opts);
+    const tNet = performance.now() - t0;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const json = await r.json();
+    const tTotal = performance.now() - t0;
+    const tParse = tTotal - tNet;
+    const cachedHit = json && json.cached === true;
+    const serverMs = json && json.serverMs;
+    const overhead = serverMs != null ? Math.round(tTotal - serverMs) : null;
+    const cacheTag = cachedHit ? ' cache HIT' : (json && json.cached === false ? ' cache MISS' : '');
+    console.log(
+      '%c← ' + method + ' ' + Math.round(tTotal) + ' ms'
+      + cacheTag
+      + (serverMs != null ? '  [server ' + serverMs + ' / google-routing ' + overhead + ' / parse ' + Math.round(tParse) + ']' : ''),
+      cachedHit ? 'color:#2a7d3a;font-weight:bold' : 'color:#a8331c;font-weight:bold'
+    );
+    return json;
+  } catch (e) {
+    const tTotal = performance.now() - t0;
+    console.log('%c✕ ' + method + ' failed after ' + Math.round(tTotal) + ' ms: ' + e.message, 'color:#a8331c');
+    throw e;
+  }
+}
+
+function freeLabel(n) {
+  if (n === 0) return 'Plno';
+  if (n === 1) return '1 volné místo';
+  if (n < 5)   return n + ' volná místa';
+  return n + ' volných míst';
+}
+
+function looksLikeDate(s) {
+  return /^\d{1,2}\.\s*\d{1,2}\.\s*\d{2,4}$/.test(s);
+}
+function looksLikeTime(s) {
+  return /^\d{1,2}:\d{2}$/.test(s);
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = '', i = 0, inQ = false;
+  while (i < text.length) {
+    const ch = text[i];
+    if (inQ) {
+      if (ch === '"') {
+        if (text[i+1] === '"') { cell += '"'; i += 2; continue; }
+        inQ = false; i++; continue;
+      }
+      cell += ch; i++; continue;
+    }
+    if (ch === '"') { inQ = true; i++; continue; }
+    if (ch === ',') { row.push(cell); cell = ''; i++; continue; }
+    if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; continue; }
+    if (ch === '\r') { i++; continue; }
+    cell += ch; i++;
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function findStructure(rows) {
+  let bestIdx = -1, bestCount = 0;
+  const limit = Math.min(rows.length, STRUCTURE_SEARCH_ROWS);
+  for (let r = 0; r < limit; r++) {
+    let count = 0;
+    for (const cell of rows[r]) if (looksLikeDate((cell || '').trim())) count++;
+    if (count > bestCount) { bestCount = count; bestIdx = r; }
+  }
+  if (bestIdx < 0) return null;
+  return {
+    dateRowIdx: bestIdx,
+    timeRowIdx: bestIdx + 1,
+    seatFirstIdx: bestIdx + 2,
+    seatLastIdx: bestIdx + 1 + SEATS_PER_SLOT,
+  };
+}
+
+function parseSheet(text) {
+  const rows = parseCsv(text);
+  const struct = findStructure(rows);
+  if (!struct) return [];
+  console.log('%c⛬ struktura: date=ř.' + (struct.dateRowIdx+1)
+    + '  time=ř.' + (struct.timeRowIdx+1)
+    + '  seats=ř.' + (struct.seatFirstIdx+1) + '–' + (struct.seatLastIdx+1),
+    'color:#8a7d4d');
+
+  const dateRow = rows[struct.dateRowIdx] || [];
+  const timeRow = rows[struct.timeRowIdx] || [];
+  const seatRows = rows.slice(struct.seatFirstIdx, struct.seatLastIdx + 1);
+  const maxCol = Math.max(dateRow.length, timeRow.length);
+
+  let currentDate = '';
+  const slots = [];
+  for (let c = 0; c < maxCol; c++) {
+    const dateStr = (dateRow[c] || '').trim();
+    if (looksLikeDate(dateStr)) currentDate = dateStr;
+    const timeStr = (timeRow[c] || '').trim();
+    if (!looksLikeTime(timeStr)) continue;
+    if (!currentDate) continue;
+    let occupied = 0;
+    for (const r of seatRows) {
+      if (r && (r[c] || '').trim() !== '') occupied++;
+    }
+    slots.push({
+      col: c + 1,
+      date: currentDate,
+      time: timeStr,
+      free: SEATS_PER_SLOT - occupied,
+      total: SEATS_PER_SLOT,
+    });
+  }
+  return slots;
+}
+
+async function loadSlots() {
+  const c = $('#content');
+  c.className = 'loading';
+  c.textContent = 'Načítám…';
+  const t0 = performance.now();
+  console.log('%c→ GET csv', 'color:#8a7d4d');
+  try {
+    const r = await fetch(SHEET_URL + Date.now(), { cache: 'no-store' });
+    const tNet = performance.now() - t0;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const text = await r.text();
+    const tDl = performance.now() - t0;
+    const slots = parseSheet(text);
+    const tTotal = performance.now() - t0;
+    console.log(
+      '%c← GET csv ' + Math.round(tTotal) + ' ms  [net ' + Math.round(tNet)
+      + ' / download ' + Math.round(tDl - tNet) + ' / parse ' + Math.round(tTotal - tDl)
+      + ' / slots ' + slots.length + ']',
+      tTotal < 700 ? 'color:#2a7d3a;font-weight:bold' : 'color:#a79961;font-weight:bold'
+    );
+    renderSlots(slots);
+  } catch (e) {
+    console.log('%c✕ GET csv failed: ' + e.message, 'color:#a8331c');
+    c.className = 'empty';
+    c.textContent = 'Nepodařilo se načíst rezervace: ' + e.message;
+  }
+}
+
+function renderSlots(slots) {
+  const c = $('#content');
+  c.className = '';
+  c.innerHTML = '';
+  if (!slots.length) {
+    c.className = 'empty';
+    c.textContent = 'Žádné dostupné sloty.';
+    return;
+  }
+  const byDay = {};
+  for (const s of slots) {
+    (byDay[s.date] ||= []).push(s);
+  }
+  for (const [date, list] of Object.entries(byDay)) {
+    const dayEl = el('div', {class:'day'},
+      el('h2', {}, date),
+      el('div', {class:'slots'},
+        ...list.map(s => el('button', {class:'slot', disabled: s.free === 0, onclick: () => openModal(s)},
+          el('div', {class:'time'}, s.time),
+          el('div', {class:'free'}, freeLabel(s.free))
+        ))
+      )
+    );
+    c.appendChild(dayEl);
+  }
+}
+
+function openModal(slot) {
+  const max = slot.free;
+  const overlay = el('div', {class:'overlay'});
+
+  const surnameInput = el('input', {type:'text', autocomplete:'family-name', placeholder:'Příjmení', maxlength:'60'});
+  const emailInput = el('input', {type:'email', autocomplete:'email', placeholder:'vas@email.cz', maxlength:'120'});
+  const countSelect = el('select', {});
+  for (let i = 1; i <= max; i++) {
+    countSelect.appendChild(el('option', {value: String(i)}, String(i)));
+  }
+  const errBox = el('div', {class:'err'});
+  const submitBtn = el('button', {class:'primary'}, 'Rezervovat');
+
+  async function submit() {
+    const surname = surnameInput.value.trim();
+    const email = emailInput.value.trim();
+    if (!surname) { errBox.textContent = 'Zadejte příjmení.'; return; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errBox.textContent = 'Zadejte platný email.';
+      return;
+    }
+    submitBtn.disabled = true;
+    errBox.textContent = '';
+    try {
+      const res = await api('POST', {
+        col: slot.col,
+        date: slot.date,
+        time: slot.time,
+        surname: surname,
+        email: email,
+        count: Number(countSelect.value),
+      });
+      if (!res.ok) throw new Error(res.error || 'Chyba');
+      console.log('%c📧 emailStatus = ' + res.emailStatus,
+        res.emailStatus === 'sent' ? 'color:#2a7d3a;font-weight:bold' : 'color:#a8331c;font-weight:bold');
+      if (res.emailDebug) console.log('emailDebug:', res.emailDebug);
+      overlay.remove();
+      showConfirmation(res.reservation, res.emailStatus);
+    } catch (e) {
+      errBox.textContent = e.message;
+      submitBtn.disabled = false;
+    }
+  }
+
+  function onEnter(e) { if (e.key === 'Enter') submit(); }
+  surnameInput.addEventListener('keydown', onEnter);
+  emailInput.addEventListener('keydown', onEnter);
+
+  const modal = el('div', {class:'modal'},
+    el('h3', {}, slot.time),
+    el('p', {class:'ctx'}, slot.date + ' · ' + freeLabel(max)),
+    el('div', {class:'row'},
+      el('label', {}, 'Příjmení'),
+      surnameInput),
+    el('div', {class:'row'},
+      el('label', {}, 'Email'),
+      emailInput),
+    el('div', {class:'row'},
+      el('label', {}, 'Počet míst'),
+      countSelect),
+    errBox,
+    el('div', {class:'actions'},
+      el('button', {class:'secondary', onclick: () => overlay.remove()}, 'Zpět'),
+      submitBtn),
+  );
+  submitBtn.addEventListener('click', submit);
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+  setTimeout(() => surnameInput.focus(), 50);
+}
+
+function showConfirmation(r, emailStatus) {
+  const c = $('#content');
+  c.className = '';
+  c.innerHTML = '';
+  const emailNote = emailStatus === 'sent'
+    ? el('p', {style: 'margin:0 0 24px;color:#6b4a2c;font-size:13px;'}, 'Potvrzení jsme poslali na ' + r.email + '.')
+    : emailStatus && emailStatus !== 'skipped'
+      ? el('p', {style: 'margin:0 0 24px;color:#a8331c;font-size:13px;'}, 'Rezervace zapsána, ale potvrzovací email se nepodařilo odeslat.')
+      : null;
+  c.appendChild(el('div', {class:'ok-screen'},
+    el('div', {class:'check'}, '✓'),
+    el('h2', {}, 'Rezervace potvrzena'),
+    emailNote,
+    el('dl', {},
+      el('dt', {}, 'Datum'),    el('dd', {}, r.date),
+      el('dt', {}, 'Čas'),      el('dd', {}, r.time),
+      el('dt', {}, 'Příjmení'), el('dd', {}, r.surname),
+      el('dt', {}, 'Míst'),     el('dd', {}, String(r.count)),
+    ),
+    el('button', {class:'secondary', onclick: loadSlots}, 'Nová rezervace'),
+  ));
+}
+
+console.log('%cMyšák rezervace · timing aktivní', 'background:#A79961;color:#fff;padding:2px 8px;border-radius:2px');
+loadSlots();
+</script>
+</body>
+</html>

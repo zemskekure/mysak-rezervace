@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+*.log
+
+# Original brand bundle (fonts/logo already extracted to dist/)
+brand/Ke staen pro desktop.zip
+brand/desktop_unzipped/
